@@ -47,6 +47,17 @@ let
       sleep 5   # reconnect after a dropped subscription (network blip / server restart)
     done
   '';
+  # Mirror Wayland clipboard text into the X11 CLIPBOARD selection. wlroots' xwm
+  # refuses selection reads from X clients while a Wayland window has focus, and
+  # Wine imports on the change notification (i.e. while the copying app is still
+  # focused), caches the refusal as an empty clipboard, and never re-asks — so
+  # Ctrl+V in Wine/Proton games pasted nothing. xclip owns the selection as an
+  # ordinary X client, which the focus check does not apply to. Trade-off: any
+  # X client can read copied text at any time (plain X11 behaviour).
+  clip-bridge = pkgs.writeShellScript "clip-wayland-to-x11" ''
+    export DISPLAY="''${DISPLAY:-:0}"   # autostart can run before mango exports it
+    exec ${pkgs.wl-clipboard}/bin/wl-paste --type text --watch ${pkgs.xclip}/bin/xclip -selection clipboard -silent
+  '';
 in
 {
   imports = [ inputs.mango.hmModules.mango ];
@@ -67,6 +78,7 @@ in
       "$HOME/.local/bin/wallpaper-power-switch" &
       ${nc} -d &
       ${ntfy-bridge} &
+      ${clip-bridge} &
     '';
 
     # Full config in mango's native format. See https://mangowm.github.io/docs
