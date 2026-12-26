@@ -8,12 +8,14 @@
 # compositor-agnostic base (../base.nix) and reused as-is; this file adds only
 # what is mango-specific.
 
-{ pkgs, inputs, ... }:
+{ pkgs, inputs, system, ... }:
 
 {
   imports = [ inputs.mango.nixosModules.mango ];
 
   programs.mango.enable = true;
+  # Patched build, shared with the Home Manager module (see the file).
+  programs.mango.package = import ../../../../../home/common/optional/desktop/mango/package.nix { inherit inputs system; };
 
   # Session entry for greetd (tuigreet reads /etc/greetd/sessions). uwsm/dbus env
   # is handled by the Home Manager module's systemd integration (systemd.enable).

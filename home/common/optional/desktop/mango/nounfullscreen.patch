@@ -1,0 +1,75 @@
+diff --git a/src/config/parse_config.h b/src/config/parse_config.h
+index 7464360..3fac6f9 100644
+--- a/src/config/parse_config.h
++++ b/src/config/parse_config.h
+@@ -74,6 +74,7 @@ typedef struct {
+ 	const char *layer_animation_type_open;
+ 	const char *layer_animation_type_close;
+ 	int32_t isnoborder;
++	int32_t nounfullscreen;
+ 	int32_t isnoshadow;
+ 	int32_t isnoradius;
+ 	int32_t isnoanimation;
+@@ -2644,6 +2645,7 @@ bool parse_option(Config *config, char *key, char *value, int line_number) {
+ 		rule->isfullscreen = -1;
+ 		rule->isfakefullscreen = -1;
+ 		rule->isnoborder = -1;
++		rule->nounfullscreen = -1;
+ 		rule->isnoshadow = -1;
+ 		rule->isnoradius = -1;
+ 		rule->isnoanimation = -1;
+@@ -2740,6 +2742,8 @@ bool parse_option(Config *config, char *key, char *value, int line_number) {
+ 					rule->height = atof(val);
+ 				} else if (strcmp(key, "isnoborder") == 0) {
+ 					rule->isnoborder = atoi(val);
++				} else if (strcmp(key, "nounfullscreen") == 0) {
++					rule->nounfullscreen = atoi(val);
+ 				} else if (strcmp(key, "isnoshadow") == 0) {
+ 					rule->isnoshadow = atoi(val);
+ 				} else if (strcmp(key, "isnoradius") == 0) {
+diff --git a/src/manage/client.h b/src/manage/client.h
+index 3feb6ba..42d536a 100644
+--- a/src/manage/client.h
++++ b/src/manage/client.h
+@@ -1151,6 +1151,7 @@ static void apply_rule_properties(Client *c, const ConfigWinRule *r) {
+ 	APPLY_INT_PROP(c, r, isfullscreen);
+ 	APPLY_INT_PROP(c, r, isfakefullscreen);
+ 	APPLY_INT_PROP(c, r, isnoborder);
++	APPLY_INT_PROP(c, r, nounfullscreen);
+ 	APPLY_INT_PROP(c, r, isnoshadow);
+ 	APPLY_INT_PROP(c, r, isnoradius);
+ 	APPLY_INT_PROP(c, r, isnoanimation);
+@@ -1736,6 +1737,7 @@ void init_client_properties(Client *c) {
+ 	c->nofadeout = 0;
+ 	c->no_force_center = 0;
+ 	c->isnoborder = 0;
++	c->nounfullscreen = 0;
+ 	c->isnosizehint = 0;
+ 	c->isnoradius = 0;
+ 	c->isnoshadow = 0;
+@@ -2211,6 +2213,13 @@ fullscreennotify(struct wl_listener *listener, void *data) {
+ 	if (!c || c->iskilling)
+ 		return;
+ 
++	/* nounfullscreen: the client's own request to leave fullscreen is
++	 * ignored; only the compositor (togglefullscreen) takes it out. Wine
++	 * games drop fullscreen whenever they lose focus, and each round trip
++	 * resizes them twice. */
++	if (c->nounfullscreen && c->isfullscreen && !client_wants_fullscreen(c))
++		return;
++
+ 	setfullscreen(c, client_wants_fullscreen(c), true);
+ }
+ 
+diff --git a/src/mango.c b/src/mango.c
+index d1d6987..93a785c 100644
+--- a/src/mango.c
++++ b/src/mango.c
+@@ -445,6 +445,7 @@ struct Client {
+ 	int32_t is_scratchpad_show;
+ 	int32_t isglobal;
+ 	int32_t isnoborder;
++	int32_t nounfullscreen;
+ 	int32_t isnoshadow;
+ 	int32_t isnoradius;
+ 	int32_t isnoanimation;

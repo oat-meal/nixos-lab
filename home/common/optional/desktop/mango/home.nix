@@ -11,7 +11,7 @@
 #   - column-stacking (consume/expel) has no direct analog in dwl → omitted.
 #   - column width -/+10% → scroller set_proportion presets (Mod+R cycles).
 
-{ pkgs, inputs, net, ... }:
+{ pkgs, inputs, net, system, ... }:
 
 let
   noctalia = inputs.noctalia.packages.${pkgs.stdenv.hostPlatform.system}.default;
@@ -54,9 +54,26 @@ let
   # Ctrl+V in Wine/Proton games pasted nothing. xclip owns the selection as an
   # ordinary X client, which the focus check does not apply to. Trade-off: any
   # X client can read copied text at any time (plain X11 behaviour).
+  #
+  # Only when X does not already hold the text, and never with nothing. While
+  # an X window has focus, wlroots syncs the two selections itself, so mirroring
+  # unconditionally echoed: each copy to X came back as a new Wayland selection,
+  # which was mirrored again — measured 863 selection changes in 2 s with WoW
+  # focused, the text lost in the race (2026-12-23: copying out of WoW reached
+  # nothing). The check also makes that native sync the X->Wayland direction.
+  clip-mirror = pkgs.writeShellScript "clip-mirror-to-x11" ''
+    t=$(mktemp) || exit 0
+    trap 'rm -f "$t"' EXIT
+    cat > "$t"
+    [ -s "$t" ] || exit 0
+    if ${pkgs.coreutils}/bin/timeout 2 ${pkgs.xclip}/bin/xclip -o -selection clipboard -t UTF8_STRING 2>/dev/null | ${pkgs.diffutils}/bin/cmp -s - "$t"; then
+      exit 0
+    fi
+    ${pkgs.xclip}/bin/xclip -selection clipboard -silent < "$t"
+  '';
   clip-bridge = pkgs.writeShellScript "clip-wayland-to-x11" ''
     export DISPLAY="''${DISPLAY:-:0}"   # autostart can run before mango exports it
-    exec ${pkgs.wl-clipboard}/bin/wl-paste --type text --watch ${pkgs.xclip}/bin/xclip -selection clipboard -silent
+    exec ${pkgs.wl-clipboard}/bin/wl-paste --type text --watch ${clip-mirror}
   '';
 in
 {
@@ -67,6 +84,7 @@ in
 
   wayland.windowManager.mango = {
     enable = true;
+    package = import ./package.nix { inherit inputs system; };
 
     # Import graphical-session env into systemd/D-Bus (portals, etc.).
     systemd.enable = true;
@@ -352,6 +370,18 @@ in
       bindl=none,XF86MonBrightnessDown,spawn,${nc} msg brightness-down
 
       # ---------------- Window rules (float dialogs / launchers / PiP) ----------------
+      # Default: NOTHING floats unless a rule below opts it in (oat, 2026-11-25).
+      # Clients that float on their own sat on top of the tiled layout.
+      # Read from mango 0.16.1 src/manage/client.h applyrules(): before any rule,
+      # c->isfloating = client_is_float_type(c) || parent, so dialogs and
+      # transient children float by default; rules then apply IN FILE ORDER and
+      # each sets isfloating only when it names it (APPLY_INT_PROP, rule value
+      # >= 0). So this catch-all must stay FIRST: it tiles everything, including
+      # file pickers and other parented dialogs, and every isfloating:1 rule
+      # after it overrides it. An appid-only rule matches when its PCRE matches;
+      # .* matches every appid, including the "broken" placeholder used when a
+      # client has none.
+      windowrule=isfloating:0,appid:.*
       # Steam: the main window tiles like any other client. Only its transient
       # popups float — a blanket appid:steam float also caught the main window,
       # which then sat on top of the layout instead of joining it.
@@ -409,6 +439,34 @@ in
       # steam_app_<gameid> and differs per game, but the window is always
       # "Aurora", so this holds for whatever game it is attached to.
       windowrule=isfloating:1,title:^Aurora$
+      # WoW Forever (Battle.net non-Steam shortcut) — fullscreen, never tiled.
+      # Tiled, the client (GxMaximize=1) and the scroller fought over its size:
+      # WoW resized to 3840x2160, D3D12 failed `AllocDescriptors` on the new
+      # render targets (2.3 of 11.6 GB used, so not real VRAM pressure), the
+      # device-recovery remap was re-tiled to 3408x2106, and WoW maximized again.
+      # 37 device losses in 40 s on 2026-11-24 (gx.log 21:13:44-21:14:23), seen
+      # as the window closing and reopening; set off by a focus change or resize.
+      # Title is anchored and required: Battle.net and its helper windows share
+      # appid steam_app_2192966000 (the shortcut's id, verified via mmsg).
+      # nounfullscreen (local patch, ./package.nix): WoW/Wine drops its own
+      # fullscreen 8 ms after every focus loss, so each switch away and back
+      # cost two resizes, and after ~4 h D3D12 ran out again (31 device losses
+      # in 15 s, 2026-12-19 21:24). Mango now ignores that request; Super+Shift+F
+      # still takes WoW out of fullscreen.
+      windowrule=isfullscreen:1,nounfullscreen:1,appid:^steam_app_2192966000$,title:^World of Warcraft$
+      # Battle.net and its Wine helper windows stay on the tag they opened on and
+      # must not pull the view there. With focus_on_activate=1 (mango's default),
+      # an X11 activate request from a client on another tag switches to that tag
+      # (activatex11 -> view_in_mon in mango 0.16.1 src/mango.c); clicking in WoW
+      # on tag 2 bounced the view to Battle.net on tag 1 a few times (2026-11-25).
+      # istagsilent:1 makes such a request only mark the client urgent. WoW itself
+      # is excluded so it still takes focus when it opens.
+      # isopensilent:1: Battle.net hides its window when WoW launches and maps
+      # it again, as a NEW toplevel, every few minutes with nothing in its own
+      # log (ids 526/527/528 at 09:04:26, 09:05:28, 09:12:37 on 2026-12-20).
+      # Same tag as WoW, so istagsilent did not apply and each one took focus
+      # from fullscreen WoW. Now it opens without focus; click it to use it.
+      windowrule=istagsilent:1,isopensilent:1,appid:^steam_app_2192966000$,title:^(?!World of Warcraft$)
     '';
   };
 }
