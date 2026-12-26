@@ -370,6 +370,14 @@
     ];
   };
 
+  # Run AppImages directly (binfmt → appimage-run), not only via the file
+  # handler. Self-updating AppImages (WowUp) relaunch themselves by path after
+  # an update; without this the relaunch fails on missing libfuse.so.2.
+  programs.appimage = {
+    enable = true;
+    binfmt = true;
+  };
+
   # Units oat may start/stop/restart without sudo (polkit; see security/sudo.nix).
   lab.restartableUnits = [
     "podman-comfyui-render.service"
