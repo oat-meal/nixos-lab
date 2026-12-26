@@ -75,11 +75,30 @@
   # Check whether this was enough: `journalctl -k | grep audit_lost | tail -1`.
   security.audit.backlogLimit = 8192;
 
+  # ⚠️ KERNEL AUDIT WITHOUT A DAEMON OVERFLOWS BY CONSTRUCTION. Until 2026-12-23 no
+  # host ran auditd, so every record also went to a hold queue that nothing drained:
+  # "kauditd hold queue overflow" 1,149–4,518 times per boot on the server across
+  # four boots, the journal pinned at SystemMaxUse=500M, and netconsole (the only
+  # record of a total freeze) flooded with it. auditd drains the queue and keeps
+  # records in its own rotated log (8 MB × 5) instead of the journal.
+  security.auditd.enable = true;
+  security.auditd.settings = {
+    max_log_file = 8;
+    num_logs = 5;
+    max_log_file_action = "ROTATE";
+    # Stated, not defaulted: a full or failing disk stops audit writes and the
+    # daemon stays up. HALT/SINGLE are valid values here and must never be.
+    space_left_action = "SYSLOG";
+    admin_space_left_action = "SUSPEND";
+    disk_full_action = "SUSPEND";
+    disk_error_action = "SUSPEND";
+  };
+
   security.audit.rules = [
     # Log privilege escalation
     "-a always,exit -F arch=b64 -S execve -F euid=0 -F auid>=1000 -F auid!=-1 -k privilege_escalation"
-    # Log unauthorized access attempts
-    "-a always,exit -F arch=b64 -S open,openat -F exit=-EACCES -k access_denied"
-    "-a always,exit -F arch=b64 -S open,openat -F exit=-EPERM -k access_denied"
+    # The access_denied open/openat pair was removed 2026-12-23. It produced the
+    # 2026-08-20 and 2026-09-03 floods (Steam and Proton polling /sys/kernel/debug)
+    # and 1,598 records in 67 min on the server, and nothing ever read it.
   ];
 }
