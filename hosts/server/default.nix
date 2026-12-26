@@ -45,7 +45,8 @@
     ../common/optional/ai/comfyui.nix
     ../common/optional/ai/dashboard.nix
     ../common/optional/ai/kokoro.nix
-    ../common/optional/ai/hy-motion.nix          # text-to-motion; CPU-only, no vendor exists for this
+    # ../common/optional/ai/hy-motion.nix        # DISABLED 2026-12-23 (oat: not in use). Its venv broke when
+    #   nix-gc removed the python3 it links to; re-enable only with the interpreter pinned in the module.
     ../common/optional/ai/ntfy.nix
     ../common/optional/monitoring/heartbeat.nix   # publishes; the workstation watches
     ../common/optional/monitoring/netconsole.nix  # receives the workstation's kernel log
@@ -441,7 +442,6 @@
     "adguardhome.service"
     "chromadb.service"
     "homepage-dashboard.service"
-    "hy-motion.service"
     "jellyfin.service"
     "lab-api.service"
     "ntfy-sh.service"
