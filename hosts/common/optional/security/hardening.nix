@@ -52,13 +52,18 @@
     "net.ipv6.conf.default.accept_redirects" = 0;
   };
 
+  # Strict reverse-path filtering, pinned. 26.11 changed the default to "loose"
+  # silently; the server forwards (ip_forward=1, FORWARD ACCEPT), where loose is a
+  # real loss of anti-spoofing. Loosening is a separate decision, not an upgrade.
+  networking.firewall.checkReversePath = true;
+
   # Persistent journal with size limits
-  services.journald.extraConfig = ''
-    Storage=persistent
-    Compress=yes
-    SystemMaxUse=500M
-    RuntimeMaxUse=100M
-  '';
+  services.journald.settings.Journal = {
+    Storage = "persistent";
+    Compress = true;
+    SystemMaxUse = "500M";
+    RuntimeMaxUse = "100M";
+  };
 
   # Audit logging
   security.audit.enable = true;

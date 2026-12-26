@@ -7,5 +7,5 @@
 
 {
   # systemd initrd required for clean hibernate/resume
-  boot.initrd.systemd.enable = lib.mkDefault true;
+  # (26.11: the systemd initrd is the only initrd; boot.initrd.systemd.enable is gone.)
 }

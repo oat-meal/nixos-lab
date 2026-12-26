@@ -38,9 +38,8 @@
   # Set the PATH on the manager itself so it is in place before any portal is D-Bus activated.
   # DefaultEnvironment does not expand %u (specifiers are a unit-file feature), hence the
   # literal user name; both mango hosts are single-user.
-  systemd.user.extraConfig = ''
-    DefaultEnvironment="PATH=/run/wrappers/bin:/etc/profiles/per-user/oat/bin:/home/oat/.nix-profile/bin:/run/current-system/sw/bin"
-  '';
+  systemd.user.settings.Manager.DefaultEnvironment =
+    "PATH=/run/wrappers/bin:/etc/profiles/per-user/oat/bin:/home/oat/.nix-profile/bin:/run/current-system/sw/bin";
 
   ################################
   ## Polkit (Noctalia provides the authentication agent at runtime)

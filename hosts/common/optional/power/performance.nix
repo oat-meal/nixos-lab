@@ -56,7 +56,5 @@
 
   # Reduced shutdown timeout
   systemd.settings.Manager.DefaultTimeoutStopSec = "30s";
-  systemd.user.extraConfig = ''
-    DefaultTimeoutStopSec=30s
-  '';
+  systemd.user.settings.Manager.DefaultTimeoutStopSec = "30s";
 }

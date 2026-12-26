@@ -5,8 +5,8 @@
 { config, pkgs, lib, ... }:
 
 {
-  # systemd initrd required for FIDO2 LUKS unlock
-  boot.initrd.systemd.enable = true;
+  # systemd initrd required for FIDO2 LUKS unlock. 26.11 removed the scripted initrd, so it is
+  # the only initrd and boot.initrd.systemd.enable no longer exists.
 
   # Ensure fido2 support is available in initrd
   boot.initrd.availableKernelModules = [
