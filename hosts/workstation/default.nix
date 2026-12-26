@@ -29,6 +29,7 @@
 
     # Development
     ../common/optional/dev/gamedev.nix  # Blender — required by 7 forge build-time tools
+    ../common/optional/dev/reverse-engineering.nix  # REA (rea.tools) analysis back-ends: Ghidra, gdb, rizin, …
 
     # Hardware
     ../common/optional/hardware/amd.nix
