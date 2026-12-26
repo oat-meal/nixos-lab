@@ -1,6 +1,9 @@
 #!/usr/bin/env bash
 # Deploy nixos-lab to all hosts
-# Usage: deploy.sh [target...]
+# Usage: deploy.sh [--boot] [target...]
+#   --boot             — `nixos-rebuild boot`: the new system takes effect on the next
+#                        reboot. Required when systemd's version changes; a live switch
+#                        over a systemd bump froze PID 1 on 2026-10-09.
 #   local              — rebuild this host (default)
 #   server-nixos       — push + rebuild server
 #   laptop-nixos       — push + rebuild laptop
@@ -9,6 +12,8 @@
 set -euo pipefail
 
 FLAKE="/etc/nixos"
+MODE=switch
+if [[ "${1:-}" == "--boot" ]]; then MODE=boot; shift; fi
 LOCAL=$(hostname)
 
 confirm() {
@@ -21,7 +26,7 @@ confirm() {
 
 rebuild_local() {
   echo "==> Rebuilding $LOCAL"
-  sudo nixos-rebuild switch --flake "$FLAKE#$LOCAL"
+  sudo nixos-rebuild $MODE --flake "$FLAKE#$LOCAL"
 }
 
 push_repo() {
@@ -65,7 +70,7 @@ rebuild_remote() {
       echo 'Commit them (and push from there) or stash them, then deploy again.'
       exit 1
     fi
-    git -C /etc/nixos pull --rebase && sudo nixos-rebuild switch --flake /etc/nixos#$host
+    git -C /etc/nixos pull --rebase && sudo nixos-rebuild $MODE --flake /etc/nixos#$host
   "
 }
 
@@ -77,7 +82,7 @@ valid_targets="local all server-nixos laptop-nixos workstation-nixos"
 for target in "${targets[@]}"; do
   if [[ ! " $valid_targets " =~ " $target " ]]; then
     echo "Unknown target: $target"
-    echo "Usage: deploy.sh [local|all|server-nixos|laptop-nixos|workstation-nixos]"
+    echo "Usage: deploy.sh [--boot] [local|all|server-nixos|laptop-nixos|workstation-nixos]"
     exit 1
   fi
 done
@@ -87,6 +92,7 @@ echo "Deploy plan:"
 echo "  Host:    $LOCAL"
 echo "  Targets: ${targets[*]}"
 echo "  Flake:   $FLAKE"
+echo "  Mode:    $MODE$([[ $MODE == boot ]] && echo ' (reboot each host to take effect)')"
 
 cd "$FLAKE"
 changes=$(git status --short 2>/dev/null)
@@ -172,7 +178,7 @@ for target in "${targets[@]}"; do
       ;;
     *)
       echo "Unknown target: $target"
-      echo "Usage: deploy.sh [local|all|server-nixos|laptop-nixos|workstation-nixos]"
+      echo "Usage: deploy.sh [--boot] [local|all|server-nixos|laptop-nixos|workstation-nixos]"
       exit 1
       ;;
   esac
