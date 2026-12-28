@@ -32,6 +32,27 @@ let
     exec ${pkgs.wl-screenrec}/bin/wl-screenrec -g "$region" -f "$dir/rec-$(date +%Y%m%d-%H%M%S).mp4"
   '';
 
+  # Terminal exit log (2026-12-28: Claude sessions' alacritty windows vanished
+  # with nothing in any log - Claude shut down cleanly on a hang-up, no OOM,
+  # no core). Each window from SUPER Return: its start, and how it ended -
+  # exit code or the signal that killed it - in ~/.local/state/term-exits/
+  # alacritty.log; alacritty's own messages (a Rust panic with its backtrace)
+  # beside it, kept only when there are any. zsh logs its own end in the same
+  # place (home/oat/default.nix). Remove both once the cause is found.
+  alacritty-logged = pkgs.writeShellScript "alacritty-logged" ''
+    dir="$HOME/.local/state/term-exits"
+    mkdir -p "$dir"
+    err="$dir/alacritty-$(date +%Y%m%d-%H%M%S)-$$.stderr"
+    RUST_BACKTRACE=1 alacritty --option 'debug.log_level="Info"' "$@" 2>>"$err" &
+    pid=$!
+    printf '%s start alacritty=%s args=%s\n' "$(date '+%F %T')" "$pid" "$*" >> "$dir/alacritty.log"
+    wait "$pid"; rc=$?
+    how="exit $rc"
+    [ "$rc" -gt 128 ] && how="killed by SIG$(kill -l $((rc - 128)))"
+    printf '%s end alacritty=%s %s after %ss\n' "$(date '+%F %T')" "$pid" "$how" "$SECONDS" >> "$dir/alacritty.log"
+    grep -q -v -E 'INFO|^\s*$' "$err" 2>/dev/null || [ "$rc" -ne 0 ] || rm -f "$err"
+  '';
+
   # Lab notification bridge: subscribe to the self-hosted ntfy `lab-alerts` topic
   # (Claude Code hooks + fleet-sentinel + backup checks publish there) and render
   # each message via notify-send → Noctalia's notification center. ntfy sets
@@ -238,8 +259,8 @@ in
 
       # ---------------- Launchers ----------------
       bind=SUPER,d,spawn,${nc} msg panel-toggle launcher
-      bind=SUPER,Return,spawn,alacritty
-      bind=SUPER,e,spawn,alacritty -e yazi
+      bind=SUPER,Return,spawn,${alacritty-logged}
+      bind=SUPER,e,spawn,${alacritty-logged} -e yazi
       bind=SUPER,b,spawn,librewolf
 
       # ---------------- Window management ----------------

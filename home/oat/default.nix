@@ -68,6 +68,28 @@
     initContent = ''
       export PATH="$HOME/.local/bin:$PATH"
 
+      # Terminal exit log (2026-12-28, with alacritty-logged in the mango
+      # config): how each shell ended - the terminal hung up (SIGHUP), was
+      # terminated, or the shell exited - in ~/.local/state/term-exits/zsh.log.
+      # Remove once the vanishing windows are explained. Each function stands
+      # alone and logs only a terminal's interactive shell: Claude Code's
+      # Bash tool replays these functions in every command it runs, without
+      # a helper (2026-12-28: "command not found" and exit 1 on each).
+      mkdir -p "$HOME/.local/state/term-exits"
+      TRAPHUP() {
+        [[ -o interactive && $TTY == /dev/pts/* ]] && print -r -- "$(date '+%F %T') zsh=$$ tty=$TTY SIGHUP: the terminal went away" >> "$HOME/.local/state/term-exits/zsh.log" 2>/dev/null
+        return $(( 128 + $1 ))
+      }
+      TRAPTERM() {
+        [[ -o interactive && $TTY == /dev/pts/* ]] && print -r -- "$(date '+%F %T') zsh=$$ tty=$TTY SIGTERM" >> "$HOME/.local/state/term-exits/zsh.log" 2>/dev/null
+        return $(( 128 + $1 ))
+      }
+      zshexit() {
+        local rc=$?
+        [[ -o interactive && $TTY == /dev/pts/* ]] && print -r -- "$(date '+%F %T') zsh=$$ tty=$TTY exit, status $rc" >> "$HOME/.local/state/term-exits/zsh.log" 2>/dev/null
+        return 0
+      }
+
       # MangoHUD toggle aliases
       alias steam-hud='MANGOHUD=1 steam'
       alias steam-no-hud='MANGOHUD=0 steam'
