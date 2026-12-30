@@ -346,13 +346,13 @@
   services.flatpak.enable = true;
 
   ################################
-  ## nix-ld for unpatched binaries (Fightcade, etc.)
+  ## nix-ld for unpatched binaries (AppImages, prebuilt tools)
   ################################
-  # nix-ld for unpatched binaries (Fightcade, AppImages)
+  # nix-ld for unpatched binaries (AppImages, prebuilt tools)
   programs.nix-ld = {
     enable = true;
     libraries = with pkgs; [
-      # Electron/Chromium runtime (Fightcade, Discord AppImage)
+      # Electron/Chromium runtime (Electron AppImages)
       nss nspr atk at-spi2-atk at-spi2-core cups libdrm
       gtk3 pango cairo gdk-pixbuf glib dbus expat libxkbcommon
       # Graphics

@@ -242,18 +242,6 @@
   };
 
   ################################
-  ## Fightcade desktop entry (Flatpak)
-  ################################
-  xdg.desktopEntries.fightcade = {
-    name = "Fightcade";
-    comment = "Online Retro Gaming";
-    exec = "flatpak run com.fightcade.Fightcade";
-    icon = "com.fightcade.Fightcade";
-    terminal = false;
-    categories = [ "Game" ];
-  };
-
-  ################################
   ## Wallpaper power management
   ################################
   home.file.".local/bin/wallpaper-power-switch" = {
