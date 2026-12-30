@@ -1,4 +1,4 @@
-{ config, pkgs, lib, inputs, hostname, net, ... }:
+{ config, pkgs, lib, inputs, hostname, ... }:
 
 {
   ################################
@@ -32,6 +32,9 @@
     ../common/optional/desktop/yazi.nix
     ../common/optional/desktop/noctalia.nix
     ../common/optional/desktop/mango/home.nix
+
+    # Mako: the local agent (OpenCode on the lab's own model)
+    ../common/optional/ai/mako.nix
   ];
 
   ################################
@@ -240,25 +243,6 @@
       "text/x-nix"
     ];
   };
-
-  ################################
-  ## claude-local: Claude Code on the lab's own model
-  ################################
-  # Claude Code against the server's Ollama (Anthropic-compatible endpoint) on
-  # qwen4, for file-and-folder work with no cloud model. CLAUDE_LOCAL_MODEL picks
-  # another local model. MCP servers are off: their tool definitions (REA alone is
-  # ~300 tools) push the prompt past the 128K context; built-in Read/Write/Edit/
-  # Bash/Grep stay. Measured 2026-12-30: a read-sort-write task in 43 s, ~32K tokens.
-  home.packages = [
-    (pkgs.writeShellScriptBin "claude-local" ''
-      export ANTHROPIC_BASE_URL="http://${net.wireguard.meshIPs.server-nixos}:11434"
-      export ANTHROPIC_AUTH_TOKEN=ollama
-      unset ANTHROPIC_API_KEY
-      export CLAUDE_CODE_MAX_CONTEXT_TOKENS=131072
-      exec claude --model "''${CLAUDE_LOCAL_MODEL:-qwen4:35b-a3b}" \
-        --strict-mcp-config --mcp-config '{"mcpServers":{}}' "$@"
-    '')
-  ];
 
   ################################
   ## Wallpaper power management
