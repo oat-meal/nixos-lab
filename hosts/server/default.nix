@@ -311,7 +311,14 @@
       # handful of retrieved passages exhaust it before the task starts. Raising
       # the floor here rather than per-request because every caller hit it.
       # Per-request num_ctx can still go higher for one-off long-context jobs.
-      OLLAMA_CONTEXT_LENGTH = "32768";
+      #
+      # 131072 from 2026-12-30: coding agents (Claude Code, OpenCode via `ollama
+      # launch`) reach Ollama through its Anthropic/OpenAI-compatible endpoints,
+      # which take this default and ignore a model's own num_ctx; Claude Code's
+      # prompt alone did not fit in 32K (HTTP 400). Measured with `free`: qwen4
+      # 39 -> 45 GiB, gemma4:31b 32 -> 45 GiB. Two large models at 128K no longer
+      # stay resident together inside the 80 GiB GTT, so they swap (15-20 s load).
+      OLLAMA_CONTEXT_LENGTH = "131072";
       # Flash attention: faster attention + smaller KV cache on ROCm. Speeds up
       # generation and lets the warm model use less VRAM.
       OLLAMA_FLASH_ATTENTION = "1";
