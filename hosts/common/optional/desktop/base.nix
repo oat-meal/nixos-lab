@@ -5,7 +5,7 @@
 # Wayland tooling. Compositor-specific bits live in the per-compositor module
 # (hosts/common/optional/desktop/mango). Imported by every desktop host.
 
-{ pkgs, ... }:
+{ pkgs, lib, ... }:
 
 {
   ################################
@@ -72,20 +72,23 @@
     enable = true;
     settings = {
       default_session = {
-        # Catppuccin Macchiato theme for tuigreet
-        command = let
-          tuigreet = "${pkgs.tuigreet}/bin/tuigreet";
-        in ''
-          ${tuigreet} \
-            --time \
-            --time-format '%Y-%m-%d %H:%M' \
-            --greeting 'Welcome to NixOS' \
-            --asterisks \
-            --remember \
-            --cmd mango \
-            --sessions /etc/greetd/sessions \
-            --theme 'border=c6a0f6;text=cad3f5;prompt=c6a0f6;time=a5adcb;action=f5a97f;button=363a4f;container=24273a;input=363a4f'
-        '';
+        # Catppuccin Macchiato theme for tuigreet.
+        # ONE LINE, on purpose. greetd reads its config with its own INI-style parser
+        # (inish), not a TOML parser. From 26.11 the TOML generator writes a string
+        # containing newlines as a ''' multi-line literal, which inish rejects
+        # ("expected equals sign on line, but found none"): greetd exited on every
+        # boot and no greeter appeared (2026-12-30, three boots).
+        command = lib.concatStringsSep " " [
+          "${pkgs.tuigreet}/bin/tuigreet"
+          "--time"
+          "--time-format '%Y-%m-%d %H:%M'"
+          "--greeting 'Welcome to NixOS'"
+          "--asterisks"
+          "--remember"
+          "--cmd mango"
+          "--sessions /etc/greetd/sessions"
+          "--theme 'border=c6a0f6;text=cad3f5;prompt=c6a0f6;time=a5adcb;action=f5a97f;button=363a4f;container=24273a;input=363a4f'"
+        ];
         user = "greeter";
       };
     };
