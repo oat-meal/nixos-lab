@@ -7,6 +7,17 @@
   # Virtual filesystem for file managers
   services.gvfs.enable = true;
 
+  # Home Manager's boot-time activation must not start gvfs. Its dconfSettings step
+  # runs `dconf` inside a throwaway dbus-run-session; GIO auto-activated
+  # org.gtk.vfs.Daemon there, which spawned gvfsd-fuse on ~/.gvfs (no
+  # XDG_RUNTIME_DIR before login). When that bus closed, gvfsd-fuse segfaulted
+  # (glib 2.90, 26.11) and the kernel held its dead mount while systemd-coredump
+  # dumped it — and every sandboxed unit started after that (rtkit-daemon,
+  # systemd-coredump itself, gpu-wedge-sentinel) blocked in fuse_get_req while
+  # setting up ProtectHome. rtkit timed out at 90 s, so the portal and PipeWire
+  # stalled at login (2026-12-30). With the local VFS, dconf never asks for gvfs.
+  systemd.services.home-manager-oat.environment.GIO_USE_VFS = "local";
+
   environment.systemPackages = with pkgs; [
     # File management
     # The Thunar packages all moved to top-level in 26.05.
