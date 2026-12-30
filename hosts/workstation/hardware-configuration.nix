@@ -10,6 +10,13 @@
 
   fileSystems."/" = { device = "rpool/ROOT/nixos"; fsType = "zfs"; };
   fileSystems."/home" = { device = "rpool/home"; fsType = "zfs"; };
+  # Everything oat builds lives here (2026-12-30): one dataset, so one snapshot and
+  # backup policy covers every project (lab.backup replicates it to the server).
+  # Git remotes are for sharing, not backup. Created out of band:
+  #   zfs create -o mountpoint=legacy -o compression=zstd -o atime=off \
+  #     -o com.sun:auto-snapshot=true rpool/projects
+  # nofail: a missing dataset must not drop boot to emergency mode.
+  fileSystems."/home/oat/projects" = { device = "rpool/projects"; fsType = "zfs"; options = [ "nofail" ]; };
   fileSystems."/nix" = { device = "rpool/nix"; fsType = "zfs"; };
   fileSystems."/var/log" = { device = "rpool/log"; fsType = "zfs"; };
   fileSystems."/boot" = { device = "/dev/disk/by-uuid/7B4C-1833"; fsType = "vfat"; options = [ "fmask=0077" "dmask=0077" ]; };
