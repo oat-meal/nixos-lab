@@ -15,7 +15,7 @@ Run `hostname` at conversation start to determine context.
 - **Location**: `/etc/nixos/`
 - **Remote**: `git@github.com:oat-meal/nixos-lab.git` (SSH)
 - **Type**: Nix Flakes with Home Manager
-- **Channel**: nixpkgs nixos-26.05 stable (home-manager release-26.05), selective unstable overlay (`pkgs.unstable.<pkg>`); claude-code from its own pinned `nixpkgs-claude` input
+- **Channel**: nixpkgs nixos-26.11 stable (home-manager release-26.11; since 2026-12-30, laptop catches up on its next deploy), selective unstable overlay (`pkgs.unstable.<pkg>`); claude-code from its own pinned `nixpkgs-claude` input
 - **Secrets**: sops-nix only (`secrets/secrets.yaml`); `hosts/network.nix` is plaintext by design (see Secrets section)
 - **CI**: GitHub Actions evaluates all three systems + the ISO and runs the content guard on every push
 
@@ -55,7 +55,7 @@ hosts/
 
 home/
 ├── <user>/               # User-specific Home Manager config
-└── common/optional/   # Shared HM modules (desktop/, security/, user-packages.nix, theme.nix)
+└── common/optional/   # Shared HM modules (ai/ (mako.nix: the local agent), desktop/, security/, user-packages.nix, theme.nix)
 
 hosts/network.nix      # IPs, public keys, device IDs — plaintext data, passed to modules as `net`
 
@@ -87,8 +87,8 @@ docs/
 
 ### Privilege (since 2026-10-09 — see `hosts/common/optional/security/sudo.nix`)
 
-**sudo needs oat's password.** It is cached for 60 minutes across every terminal
-(`timestamp_type=global`), so an agent session can sudo only inside a window the
+**sudo needs oat's password.** On the desktops it is cached for 60 minutes across every terminal
+(`timestamp_type=global`); the server narrows it to per-tty, 15 minutes (`lab.sudoCache`), so an agent session can sudo only inside a window the
 person opened by typing it. Check with `sudo -n true` — if it fails, ASK; do not
 look for another route to root. The old NOPASSWD list (nixos-rebuild, nix*,
 systemctl, git, podman, zfs, zpool, iptables/nft, ss, udevadm) is gone.
