@@ -44,7 +44,7 @@ def parse_json_reply(text: str):
 
 NIXOS = os.environ.get("NIXOS_DIR", "/etc/nixos")
 OLLAMA = os.environ.get("OLLAMA_HOST_URL", "http://10.100.0.2:11434")
-MODEL = os.environ.get("ADVISOR_MODEL", "qwen3:30b-a3b")
+MODEL = os.environ.get("ADVISOR_MODEL", "qwen4:35b-a3b")
 REPORT = os.environ.get("ADVISOR_REPORT", "/var/lib/update-advisor/latest.md")
 NTFY = os.environ.get("NTFY_URL", "")
 

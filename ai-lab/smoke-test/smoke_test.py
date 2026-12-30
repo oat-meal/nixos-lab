@@ -16,7 +16,7 @@ import urllib.request
 
 OLLAMA = os.environ.get("OLLAMA_HOST_URL", "http://10.100.0.2:11434")
 COMFY = os.environ.get("COMFY_URL", "http://127.0.0.1:8188")
-MODEL = os.environ.get("SMOKE_MODEL", "qwen2.5:7b")
+MODEL = os.environ.get("SMOKE_MODEL", "qwen4:35b-a3b")
 CKPT = os.environ.get("SMOKE_CKPT", "sd_xl_base_1.0.safetensors")
 NTFY = os.environ.get("NTFY_URL", "")
 

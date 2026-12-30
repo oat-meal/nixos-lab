@@ -33,7 +33,7 @@ def strip_reasoning(text: str) -> str:
 OLLAMA = f"http://{os.environ.get('OLLAMA_HOST', '10.100.0.2:11434')}"
 CHROMA = f"http://{os.environ.get('CHROMA_HOST', '10.100.0.2:8000')}"
 EMBED_MODEL = os.environ.get("RAG_EMBED_MODEL", "nomic-embed-text")
-ANSWER_MODEL = os.environ.get("RAG_ANSWER_MODEL", "qwen2.5:7b")
+ANSWER_MODEL = os.environ.get("RAG_ANSWER_MODEL", "qwen4:35b-a3b")
 COLLECTION = "lab"
 TENANT, DB = "default_tenant", "default_database"
 COLL_BASE = f"{CHROMA}/api/v2/tenants/{TENANT}/databases/{DB}/collections"

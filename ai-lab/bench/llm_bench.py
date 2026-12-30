@@ -13,8 +13,7 @@ this script just points at the same URL.
 import json, sys, time, urllib.request
 
 HOST = sys.argv[1] if len(sys.argv) > 1 else "http://10.100.0.2:11434"
-GEN_MODELS = ["qwen2.5:7b", "dolphin3:8b", "qwen3:30b-a3b", "qwen2.5-coder:32b",
-              "llama3.3:70b", "qwen2.5vl:7b"]
+GEN_MODELS = ["qwen4:35b-a3b", "gemma4:31b", "qwen3.5:9b"]
 EMBED_MODELS = ["nomic-embed-text", "bge-m3"]
 NUM_PREDICT = 256
 

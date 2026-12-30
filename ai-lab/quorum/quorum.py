@@ -7,7 +7,7 @@ Stdlib only. Talks to Ollama's HTTP API over the WireGuard mesh.
 
 Usage:
     OLLAMA_HOST=10.100.0.2:11434 python3 quorum.py "your question"
-    python3 quorum.py --members qwen2.5:7b,llama3.3:70b "your question"
+    python3 quorum.py --members qwen4:35b-a3b,gemma4:31b "your question"
 """
 
 import argparse
@@ -32,8 +32,8 @@ def strip_reasoning(text: str) -> str:
 
 HOST = os.environ.get("OLLAMA_HOST", "10.100.0.2:11434")
 BASE = f"http://{HOST}"
-DEFAULT_MEMBERS = ["qwen2.5:7b", "qwen2.5-coder:32b", "llama3.3:70b"]
-DEFAULT_JUDGE = "llama3.3:70b"
+DEFAULT_MEMBERS = ["qwen4:35b-a3b", "gemma4:31b"]
+DEFAULT_JUDGE = "gemma4:31b"
 
 
 def generate(model: str, prompt: str, timeout: int = 300) -> str:

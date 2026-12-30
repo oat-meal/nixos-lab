@@ -50,7 +50,7 @@ def parse_json_reply(text: str):
 HOSTS = {"server": None, "workstation": "10.100.0.1", "laptop": "10.100.0.3"}
 SYS_PATH = "/run/current-system/sw/bin"
 OLLAMA = os.environ.get("OLLAMA_HOST_URL", "http://10.100.0.2:11434")
-MODEL = os.environ.get("SENTINEL_MODEL", "qwen3:30b-a3b")
+MODEL = os.environ.get("SENTINEL_MODEL", "qwen4:35b-a3b")
 KNOWN_STATES = os.environ.get("KNOWN_STATES", "/etc/nixos/docs/audit/known-states.md")
 REPORT = os.environ.get("SENTINEL_REPORT", "/var/lib/fleet-sentinel/latest.md")
 NTFY = os.environ.get("NTFY_URL", "")

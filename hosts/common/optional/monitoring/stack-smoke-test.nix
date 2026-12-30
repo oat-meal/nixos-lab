@@ -35,7 +35,7 @@ in
       Environment = [
         "OLLAMA_HOST_URL=http://${net.wireguard.meshIPs.server-nixos}:11434"
         "COMFY_URL=http://127.0.0.1:8188"
-        "SMOKE_MODEL=qwen2.5:7b"
+        "SMOKE_MODEL=qwen4:35b-a3b"
         "NTFY_URL=http://${net.wireguard.meshIPs.server-nixos}:2586/lab-alerts"
       ];
       ExecStart = "${smoke}/bin/stack-smoke-test";

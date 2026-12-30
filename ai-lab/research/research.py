@@ -3,7 +3,7 @@
 synthesize a cited answer from the results. Stdlib only.
 
 Usage:
-    python3 research.py "your question" [--k 6] [--model llama3.3:70b]
+    python3 research.py "your question" [--k 6] [--model gemma4:31b]
 
 Env: SEARX_HOST (default 10.100.0.2:8888), OLLAMA_HOST (default 10.100.0.2:11434).
 """
@@ -67,7 +67,7 @@ def main() -> int:
     ap = argparse.ArgumentParser(description="Deep-research via SearXNG + local model")
     ap.add_argument("question")
     ap.add_argument("--k", type=int, default=6, help="number of sources")
-    ap.add_argument("--model", default="llama3.3:70b", help="synthesizer model")
+    ap.add_argument("--model", default="gemma4:31b", help="synthesizer model")
     args = ap.parse_args()
 
     sources = search(args.question, args.k)

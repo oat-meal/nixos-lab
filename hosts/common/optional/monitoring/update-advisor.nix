@@ -50,7 +50,7 @@ in
       Environment = [
         "NIXOS_DIR=/etc/nixos"
         "OLLAMA_HOST_URL=http://${net.wireguard.meshIPs.server-nixos}:11434"
-        "ADVISOR_MODEL=qwen3:30b-a3b"
+        "ADVISOR_MODEL=qwen4:35b-a3b"
         "ADVISOR_REPORT=/var/lib/update-advisor/latest.md"
         "NTFY_URL=http://${net.wireguard.meshIPs.server-nixos}:2586/lab-alerts"
       ];
