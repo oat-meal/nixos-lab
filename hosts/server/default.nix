@@ -32,6 +32,7 @@
     ../common/optional/storage/media-disk.nix
     ../common/optional/monitoring/post-rebuild-verify.nix
     ../common/optional/monitoring/update-advisor.nix
+    ../common/optional/monitoring/kernel-fix-watch.nix   # alerts when an awaited kernel fix ships
 
     # AI lab
     ../common/optional/ai/mcp-host-health.nix
@@ -460,6 +461,7 @@
     "fleet-sentinel.service"
     "search-sentinel.service"
     "update-advisor.service"
+    "kernel-fix-watch.service"
     "syncthing.service"
     "wireguard-wg0.service"
   ];
