@@ -403,11 +403,10 @@
     logRefusedConnections = true;
     # LAN-accessible services (needed by phones, TVs, other LAN clients)
     #
-    # Jellyfin is NOT here since 2026-10-09: its first-run wizard was never completed
-    # (StartupWizardCompleted=false, zero users), and in that state anyone on the LAN
-    # can finish it and become Jellyfin's administrator — the /Startup endpoints
-    # answer without auth. It is wg0-only below until an admin account exists; move
-    # 8096 back here after completing setup over http://10.100.0.2:8096.
+    # Jellyfin is NOT here, by choice: it is wg0-only (below). Removed from the LAN on
+    # 2026-10-09 while its first-run wizard was open (anyone reaching /Startup could
+    # become admin); setup was completed over wg0 on 2026-12-30 and oat chose to keep
+    # it mesh-only. Devices that should play media join the mesh.
     allowedTCPPorts = [
       53     # AdGuard DNS
     ];
