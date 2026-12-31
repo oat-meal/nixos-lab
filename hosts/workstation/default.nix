@@ -210,6 +210,16 @@
     # Don't penalize bus-locking threads. The kernel was rate-limiting Steam's job
     # threads (CJobMgr bus_lock traps) during the update, causing brief hitches.
     "split_lock_detect=off"
+    # WORKAROUND (2026-12-30), remove when fixed upstream: disable DCN SubVP + FAMS
+    # (DC_DISABLE_SUBVP_FAMS) so amdgpu never builds phantom planes. On 6.18.70 a failed
+    # phantom-plane allocation left an orphaned phantom stream; the next atomic commit
+    # NULL-dereffed in dml21_program_dc_pipe and froze the compositor (load ~1000 of
+    # D-state kworkers, SSH fine), and `reboot -ff` then hung in driver shutdown. Fix:
+    # "drm/amd/display: Remove phantom streams that have no plane" (amd-gfx 2026-12-23),
+    # not in 6.18.71. Cost: possibly higher idle power (no FAMS memclk switching).
+    # Removal: kernel-fix-watch (server) alerts when the fix ships in 6.18.y; drop this
+    # once `uname -r` here is that version or newer.
+    "amdgpu.dcdebugmask=0x20000"
   ];
 
   boot.kernelModules = [
@@ -326,6 +336,12 @@
       "retry=0"                       # mount.nfs: fail now, no 2-min fg retry loop
       "timeo=50"                      # 5s per-RPC timeout (deciseconds)
       "retrans=2"                     # 2 retries before "server not responding"
+      # The server address is on wg0. network-online.target alone does not order these
+      # mounts against the WireGuard units, so shutdown stopped the peers first and the
+      # unmount then hung on an unreachable server (2026-12-30: /mnt/server/comfyui hit
+      # the 90s stop timeout, /mnt/server "device is busy", reboot stalled for minutes).
+      # Ordering after the target makes shutdown unmount before any wg0 unit stops.
+      "x-systemd.after=wireguard-wg0.target"
     ];
   };
 
@@ -337,6 +353,7 @@
     options = [
       "x-systemd.automount" "noauto" "_netdev" "x-systemd.idle-timeout=600"
       "x-systemd.mount-timeout=10s" "retry=0" "timeo=50" "retrans=2"
+      "x-systemd.after=wireguard-wg0.target"   # unmount before wg0 stops; see /mnt/server
     ];
   };
 
