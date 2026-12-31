@@ -71,9 +71,10 @@
     pkgs.unstable.claude-code
     p7zip
 
-    # AI desktop apps (official Linux builds; see flake.nix and pkgs/)
+    # AI desktop apps (official Linux builds; see flake.nix and pkgs/). The ChatGPT
+    # app (Codex) was removed 2026-12-31: unused, and it had imported Claude Code
+    # session transcripts.
     claude-desktop
-    pkgs.unstable.chatgpt
 
     # Browsers
     zen-browser
