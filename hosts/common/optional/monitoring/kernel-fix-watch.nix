@@ -17,6 +17,9 @@ in
 {
   environment.systemPackages = [ watch ];   # also runnable on demand
 
+  users.users.kernel-fix-watch = { isSystemUser = true; group = "kernel-fix-watch"; };
+  users.groups.kernel-fix-watch = { };
+
   systemd.services.kernel-fix-watch = {
     description = "Watch kernel.org changelogs for awaited upstream fixes";
     # After the network, but never `wants` it: a timer-driven monitor must not pull
@@ -24,8 +27,12 @@ in
     after = [ "network-online.target" ];
     serviceConfig = {
       Type = "oneshot";
-      DynamicUser = true;
+      # A fixed system user, not DynamicUser: DynamicUser puts the state directory under
+      # the root-only /var/lib/private, which made latest.md unreadable to oat.
+      User = "kernel-fix-watch";
+      Group = "kernel-fix-watch";
       StateDirectory = "kernel-fix-watch";
+      StateDirectoryMode = "0755";   # latest.md and state.json are readable reports
       NoNewPrivileges = true;
       PrivateTmp = true;
       PrivateDevices = true;
