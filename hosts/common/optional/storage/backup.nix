@@ -94,10 +94,36 @@ in
               default = null;
               description = "Source's ssh host public key, pinned in known_hosts (required for remote pulls).";
             };
+            maxAgeMinutes = mkOption {
+              type = types.ints.positive;
+              default = cfg.target.alerts.maxAgeMinutes;
+              description = "Alert when this pull's newest snapshot on the archive is older than this.";
+            };
           };
         });
         default = { };
         description = "One syncoid job per entry; lands in <parent>/<name>.";
+      };
+      alerts = {
+        enable = mkEnableOption "ntfy alerts when a backup goes stale or the archive nears its quota";
+        url = mkOption {
+          type = types.str;
+          example = "http://10.100.0.2:2586/lab-alerts";
+          description = "ntfy topic URL the check posts to.";
+        };
+        maxAgeMinutes = mkOption {
+          type = types.ints.positive;
+          default = 25 * 60;
+          description = ''
+            Default staleness limit per pull. A day and an hour: a source that is switched off
+            overnight does not alert, a backup broken for a day does.
+          '';
+        };
+        quotaPercent = mkOption {
+          type = types.ints.between 1 100;
+          default = 90;
+          description = "Alert when the parent's used space reaches this share of its quota.";
+        };
       };
     };
   };
@@ -266,6 +292,87 @@ in
       systemd.timers.lab-backup-pull = {
         wantedBy = [ "timers.target" ];
         timerConfig.OnCalendar = "hourly";
+      };
+    })
+
+    (mkIf (cfg.target.enable && cfg.target.alerts.enable) {
+      # Judges the RESULT, not the runner: the age of the newest snapshot each pull has
+      # landed, so a broken key, a full quota, a hung pull and a timer that never fires all
+      # read the same way. Its own timer, so it still runs if lab-backup-pull does not.
+      # One alert when a pull goes stale, a reminder every 24 h while it stays stale, one
+      # when it recovers. A failed post leaves the state unchanged, so the next run retries.
+      systemd.services.lab-backup-check = {
+        description = "Backup target: alert when a pull is stale or the archive nears its quota";
+        after = [ "lab-backup-target.service" ];
+        path = [ zfs pkgs.curl pkgs.coreutils config.systemd.package ];
+        serviceConfig = (import ../../sandbox.nix) // {
+          Type = "oneshot";
+          DynamicUser = true;            # zfs list/get need no privilege, only /dev/zfs
+          StateDirectory = "lab-backup-check";
+          PrivateDevices = false;
+          DevicePolicy = "closed";
+          DeviceAllow = [ "/dev/zfs rw" ];
+        };
+        script = ''
+          set -u
+          state="$STATE_DIRECTORY"; url=${lib.escapeShellArg cfg.target.alerts.url}
+          parent=${lib.escapeShellArg cfg.target.parent}; host=${config.networking.hostName}
+          now=$(date +%s); checked=0; bad=0; postfail=0
+
+          post() {  # title priority tags body
+            curl -fsS --max-time 10 -H "Title: $1" -H "Priority: $2" -H "Tags: $3" -d "$4" "$url" >/dev/null
+          }
+          # verdict <key> <0 ok|1 bad> <problem title> <body>
+          verdict() {
+            local f="$state/$1" prev="" last=0
+            [ -r "$f" ] && read -r prev last < "$f"
+            checked=$((checked + 1))
+            if [ "$2" -eq 1 ]; then
+              bad=$((bad + 1)); echo "BAD  $1: $4"
+              if [ "$prev" != bad ] || [ $((now - ''${last:-0})) -ge 86400 ]; then
+                if post "$3" high warning "$4"; then echo "bad $now" > "$f"; else postfail=$((postfail + 1)); fi
+              fi
+            else
+              echo "ok   $1: $4"
+              if [ "$prev" = bad ]; then
+                if post "Recovered on $host: $1" default white_check_mark "$4"; then echo ok > "$f"; else postfail=$((postfail + 1)); fi
+              elif [ "$prev" != ok ]; then echo ok > "$f"; fi
+            fi
+          }
+
+          for pm in ${lib.concatStringsSep " " (lib.mapAttrsToList (n: p: "${n}:${toString p.maxAgeMinutes}") cfg.target.pulls)}; do
+            n=''${pm%:*}; max=''${pm##*:}
+            newest=$(zfs list -Hp -t snapshot -o creation -s creation -d 1 "$parent/$n" 2>/dev/null | tail -n 1)
+            if [ -z "$newest" ]; then
+              verdict "pull-$n" 1 "Backup missing on $host: $n" \
+                "$parent/$n has no snapshots. Check: journalctl -u syncoid-$n -n 50"
+            else
+              age=$(( (now - newest) / 60 ))
+              msg="newest snapshot of $parent/$n is $((age / 60))h$((age % 60))m old (limit $((max / 60))h$((max % 60))m)"
+              if [ $((now - newest)) -gt $((max * 60)) ]; then
+                verdict "pull-$n" 1 "Backup stale on $host: $n" \
+                  "$msg; last pull: $(systemctl show -p Result --value syncoid-$n.service 2>/dev/null || echo unknown). Check: journalctl -u syncoid-$n -n 50"
+              else
+                verdict "pull-$n" 0 "" "$msg"
+              fi
+            fi
+          done
+
+          used=$(zfs get -Hp -o value used "$parent"); quota=$(zfs get -Hp -o value quota "$parent")
+          if [ "$quota" -gt 0 ]; then
+            pct=$((used * 100 / quota))
+            verdict quota "$([ "$pct" -ge ${toString cfg.target.alerts.quotaPercent} ] && echo 1 || echo 0)" \
+              "Backup archive nearly full on $host" \
+              "$parent uses $pct% of its quota (alert at ${toString cfg.target.alerts.quotaPercent}%); pulls fail when it is full"
+          fi
+
+          echo "backup-check: $checked checked, $bad bad, $postfail alert posts failed"
+          [ "$postfail" -eq 0 ]
+        '';
+      };
+      systemd.timers.lab-backup-check = {
+        wantedBy = [ "timers.target" ];
+        timerConfig = { OnCalendar = "*:30"; Persistent = true; };   # half past: between pulls
       };
     })
   ];

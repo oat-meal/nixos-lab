@@ -465,9 +465,12 @@
         dataset = "rpool/projects";
         hostKey = net.hostKeys.workstation-nixos;
       };
-      server-git = { dataset = "rpool/storage/git"; };
-      server-reference = { dataset = "rpool/storage/reference"; };
+      # Local pulls cannot be "switched off": 3 h stale means broken.
+      server-git = { dataset = "rpool/storage/git"; maxAgeMinutes = 180; };
+      server-reference = { dataset = "rpool/storage/reference"; maxAgeMinutes = 180; };
     };
+    # Stale pull (default: newest snapshot older than 25 h) or archive at 90% of quota.
+    alerts = { enable = true; url = "http://${net.wireguard.meshIPs.server-nixos}:2586/lab-alerts"; };
   };
 
   lab.restartableUnits = [

@@ -10,7 +10,9 @@
 #   dailies; parent is readonly + unmounted + quota'd; zfs-send can send but not destroy;
 #   its key is refused from any address but the archive's; the source holds no
 #   credential for the archive; a destroyed source pool restores byte-for-byte; and the
-#   opt-in host-key copy is root-only, follows a key change, and restores byte-for-byte.
+#   opt-in host-key copy is root-only, follows a key change, and restores byte-for-byte;
+#   lab-backup-check posts once when a pull goes stale, once on recovery, on the quota,
+#   and retries a post that failed.
 # Every negative is paired with a positive control.
 { pkgs }:
 
@@ -20,6 +22,17 @@ let
   read = f: lib.removeSuffix "\n" (builtins.readFile (fx + "/${f}"));
   # Test-driver LAN addresses, sorted node-name order: archive .1, source .2.
   archiveIP = "192.168.1.1";
+  fakeNtfy = ''
+    import http.server
+    class H(http.server.BaseHTTPRequestHandler):
+        def do_POST(self):
+            body = self.rfile.read(int(self.headers.get("Content-Length", 0))).decode()
+            with open("/run/fake-ntfy.log", "a") as f:
+                f.write(self.headers.get("Title", "") + " | " + body.replace("\n", " ") + "\n")
+            self.send_response(200)
+            self.end_headers()
+    http.server.HTTPServer(("127.0.0.1", 2586), H).serve_forever()
+  '';
   sourceIP = "192.168.1.2";
 
   zfsNode = hostId: extra: { pkgs, ... }: {
@@ -63,6 +76,14 @@ pkgs.testers.runNixOSTest {
           self = { host = null; dataset = "vault/local"; };     # local pull, no ssh
           keys = { host = sourceIP; dataset = "tank/lab-hostkeys"; hostKey = read "source_host.pub"; };
         };
+        alerts = { enable = true; url = "http://127.0.0.1:2586/lab-alerts"; };
+      };
+      # self: short limit so the test can watch it go stale and recover.
+      lab.backup.target.pulls.self.maxAgeMinutes = 2;
+      # Stand-in for ntfy: records each post's Title and body, one line each.
+      systemd.services.fake-ntfy = {
+        wantedBy = [ "multi-user.target" ];
+        serviceConfig.ExecStart = "${pkgs.python3}/bin/python3 ${pkgs.writeText "fake-ntfy.py" fakeNtfy}";
       };
     };
   };
@@ -178,6 +199,56 @@ pkgs.testers.runNixOSTest {
     assert len(hourly_left) <= 1 and any("_daily" in n for n in after), after
     ok(f"archive pruning: hourly {hourly_before} -> {len(hourly_left)} (held newest may stay), dailies kept")
 
+    # Alerts (lab-backup-check): judged on snapshot age and quota, posted to the fake ntfy.
+    A.wait_for_unit("fake-ntfy.service"); A.wait_for_open_port(2586)
+    def posts():
+        return A.succeed("cat /run/fake-ntfy.log 2>/dev/null || true").strip().splitlines()
+    def check_log():
+        inv = A.succeed("systemctl show -p InvocationID --value lab-backup-check.service").strip()
+        return A.succeed(f"journalctl _SYSTEMD_INVOCATION_ID={inv} --no-pager -o cat")
+    def fresh_self(i):
+        A.succeed(f"zfs snapshot vault/local@check-{i}")
+        run(A, "lab-backup-pull.service")
+    assert "lab-backup-check.timer" in A.succeed("systemctl list-timers --all --no-legend")
+    fresh_self(1)
+    run(A, "lab-backup-check.service")
+    assert "backup-check: 4 checked, 0 bad, 0 alert posts failed" in check_log(), check_log()
+    assert posts() == [], posts()
+    ok("alerts: 3 pulls + quota checked, all within limits, 0 posts")
+
+    A.succeed("sleep 130")                                   # self's limit is 2 minutes
+    run(A, "lab-backup-check.service")
+    p = posts()
+    assert len(p) == 1 and p[0].startswith("Backup stale on archive: self"), p
+    run(A, "lab-backup-check.service")
+    assert "1 bad" in check_log() and len(posts()) == 1, posts()
+    ok("alerts: a stale pull posts once; the next run sees it bad and does not repeat")
+
+    fresh_self(2)
+    run(A, "lab-backup-check.service")
+    p = posts()
+    assert len(p) == 2 and p[1].startswith("Recovered on archive: pull-self"), p
+    ok("alerts: the pull recovering posts once")
+
+    # Quota, with the post failing first: state must not advance, the next run must retry.
+    used = int(A.succeed("zfs get -Hp -o value used vault/backups").strip())
+    A.succeed("systemctl stop fake-ntfy.service")
+    A.succeed(f"zfs set quota={used * 105 // 100} vault/backups")   # ~95% used
+    A.fail("systemctl start lab-backup-check.service")
+    assert "1 alert posts failed" in check_log(), check_log()
+    A.succeed("systemctl start fake-ntfy.service"); A.wait_for_open_port(2586)
+    run(A, "lab-backup-check.service")
+    p = posts()
+    assert len(p) == 3 and p[2].startswith("Backup archive nearly full on archive"), p
+    A.succeed("zfs set quota=800M vault/backups")
+    # Test-only: this is the check's 7th start in seconds; systemd's start limit (5 in
+    # 10 s) would refuse it. The hourly timer never comes near that.
+    A.succeed("systemctl reset-failed lab-backup-check.service")
+    run(A, "lab-backup-check.service")
+    p = posts()
+    assert len(p) == 4 and p[3].startswith("Recovered on archive: quota"), p
+    ok("alerts: quota at ~95% posts (retried after a failed post), and its recovery posts")
+
     # Least privilege. Control: zfs-send CAN send.
     S.succeed(f"su -s /bin/sh zfs-send -c 'zfs send -nv {s_snaps[0]}'")
     out = S.fail(f"su -s /bin/sh zfs-send -c 'zfs destroy {s_snaps[0]}' 2>&1")
@@ -223,7 +294,7 @@ pkgs.testers.runNixOSTest {
     S.succeed("git -C /srv/data/repo fsck --full")
     ok(f"restore: {files} files byte-identical, git fsck ok")
 
-    print(f"BACKUP-MODULE: {checks}/12 checks passed")
-    assert checks == 12, checks
+    print(f"BACKUP-MODULE: {checks}/16 checks passed")
+    assert checks == 16, checks
   '';
 }
