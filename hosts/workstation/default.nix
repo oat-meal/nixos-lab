@@ -57,6 +57,7 @@
 
     # Storage
     ../common/optional/storage/zfs-maintenance.nix
+    ../common/optional/storage/backup.nix   # lab.backup: rpool/projects pulled by the server
 
     # Monitoring — PARKED (2026-08-16). Not blocked, deliberately deferred until the
     # lab's observability tooling/strategy is re-evaluated as a whole.
@@ -396,6 +397,15 @@
   };
 
   # Units oat may start/stop/restart without sudo (polkit; see security/sudo.nix).
+  # Backup (docs/backups.md): everything oat builds lives in rpool/projects; the server pulls it
+  # hourly over wg0 into media/backups. Sanoid keeps 24 hourly / 3 daily / 1 monthly here.
+  lab.backup.source = {
+    enable = true;
+    datasets = [ "rpool/projects" ];
+    targetAddress = net.wireguard.meshIPs.server-nixos;
+    targetKey = net.backupKey;
+  };
+
   lab.restartableUnits = [
     "podman-comfyui-render.service"
     "lab-heartbeat-watch.service"

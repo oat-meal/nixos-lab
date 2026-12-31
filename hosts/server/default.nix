@@ -30,6 +30,7 @@
     # Storage
     ../common/optional/storage/zfs-maintenance.nix
     ../common/optional/storage/media-disk.nix
+    ../common/optional/storage/backup.nix   # lab.backup: archive on media/backups, plus its own datasets
     ../common/optional/monitoring/post-rebuild-verify.nix
     ../common/optional/monitoring/update-advisor.nix
     ../common/optional/monitoring/kernel-fix-watch.nix   # alerts when an awaited kernel fix ships
@@ -445,6 +446,31 @@
   lab.sudoCache = { type = "tty"; minutes = 15; };
 
   # Units oat may start/stop/restart without sudo (polkit; see security/sudo.nix).
+  # Backup (docs/backups.md). The archive: one timer pulls, in sequence, the workstation's
+  # projects over wg0 and this host's own git remotes and reference recordings, into
+  # media/backups (readonly, unmounted, quota) on the 20 TB disk. Archive keeps 30 daily /
+  # 24 monthly. This host is also a source for its own datasets (sanoid snapshots).
+  lab.backup.source = {
+    enable = true;
+    datasets = [ "rpool/storage/git" "rpool/storage/reference" ];
+    targetAddress = net.wireguard.meshIPs.server-nixos;
+    targetKey = net.backupKey;
+  };
+  lab.backup.target = {
+    enable = true;
+    parent = "media/backups";
+    quota = "2T";
+    pulls = {
+      workstation-projects = {
+        host = net.wireguard.meshIPs.workstation-nixos;
+        dataset = "rpool/projects";
+        hostKey = net.hostKeys.workstation-nixos;
+      };
+      server-git = { dataset = "rpool/storage/git"; };
+      server-reference = { dataset = "rpool/storage/reference"; };
+    };
+  };
+
   lab.restartableUnits = [
     "lab-heartbeat.service"
     "adguardhome.service"

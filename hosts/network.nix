@@ -57,6 +57,11 @@
   # the lab-monitor user, from the server's mesh IP (security/lab-monitor.nix).
   monitorKey = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAILO6GOJZEQUJ84vMpGFH7N2vOoZDqRRXVsFm4ZGqBVLH lab-monitor@server-nixos";
 
+  # Public key of the backup archive's syncoid user (lab.backup.target on server-nixos).
+  # Private half: /var/lib/syncoid/id_ed25519 on server-nixos only (created 2026-12-30).
+  # Accepted by each source's send-only zfs-send user, from the server's mesh IP only.
+  backupKey = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOPdDmwLuY4JAnD9RIop7H2pcyZcAyJgbtoMyNqr7z4e syncoid@server-nixos";
+
   # SSH host public keys (/etc/ssh/ssh_host_ed25519_key.pub), collected 2026-10-10. Pinned by
   # the backup archive (lab.backup.target.pulls.*.hostKey) for strict host-key checking.
   hostKeys = {
