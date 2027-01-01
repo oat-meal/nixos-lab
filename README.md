@@ -143,7 +143,6 @@ nixos-lab/
 │   ├── api/                         # Lab OpenAPI tool server (Open WebUI tools)
 │   ├── bench/                       # Reproducible model benchmark scripts
 │   ├── comfyui/                     # ComfyUI image (Containerfile, Containerfile.gfx1201, patch-custom-nodes.sh; workflows untracked by policy)
-│   ├── eliteintel/                  # Elite Dangerous voice copilot package
 │   ├── lora-training/               # LoRA training toolkit
 │   ├── mcp/                         # Host-health MCP server
 │   ├── openwebui/                   # Open WebUI custom tools

@@ -27,7 +27,7 @@ automatically vs. what would I restore from on-prem backup?*
 
 - **Belongs here (infrastructure):** all `*.nix`, `flake.nix`, host/module configs, and the
   tool **code** Nix builds (`ai-lab/{quorum,rag,research}/*.py`, `ai-lab/api/server.py`,
-  `ai-lab/mcp/.../server.py`, `ai-lab/eliteintel/package.nix`, `ai-lab/comfyui/Containerfile`,
+  `ai-lab/mcp/.../server.py`, `ai-lab/comfyui/Containerfile`,
   `ai-lab/lora-training/` toolkit). No secrets (sops handles those), no personal data.
 - **Does NOT belong here (content/data → private, on-prem):** ComfyUI workflow JSONs
   (`ai-lab/comfyui/workflows/`), prompts/personas, generated images, model weights, RAG

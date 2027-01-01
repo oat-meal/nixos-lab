@@ -131,8 +131,8 @@ bash ai-lab/bench/flux_bench.sh http://127.0.0.1:8188
 - **Image generation** — ComfyUI SDXL/FLUX pipelines with FaceID and upscaling.
 - **Voice pipelines** — STT + Kokoro TTS, streaming, push-to-talk.
 - **Game integrations / plugins** — embedding the local LLM + voice stack into games as
-  real-time agents; the [Elite Dangerous copilot](../ai-lab/eliteintel/) is the reference
-  implementation (local model, on-box STT/TTS, push-to-talk).
+  real-time agents; the Elite Dangerous copilot (package removed 2027-01-01, oat: unused)
+  was the reference implementation (local model, on-box STT/TTS, push-to-talk).
 
 ## Serving stack
 
