@@ -304,7 +304,11 @@
     # Shared backend: two players + Open WebUI + agents.
     environmentVariables = {
       OLLAMA_NUM_PARALLEL = "2";
-      OLLAMA_KEEP_ALIVE = "30m";
+      # -1 = keep models resident (no idle eviction -> no cold prefill on the
+      # first voice turn). Decided 2027-01-01: with EliteIntel deprecated there
+      # is no second model competing for the slot; if gemma4:31b is loaded and
+      # pressures RAM, qwen4 can still be evicted regardless.
+      OLLAMA_KEEP_ALIVE = "-1";
       # Was 8192, because 0.24 defaults the 70B to a 256K context and with
       # NUM_PARALLEL=2 that KV cache exceeded RAM. That reasoning still holds — the
       # headroom is what changed: the GTT cap above now admits 80 GiB rather than
