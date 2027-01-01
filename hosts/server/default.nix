@@ -47,6 +47,7 @@
     ../common/optional/ai/comfyui.nix
     ../common/optional/ai/dashboard.nix
     ../common/optional/ai/kokoro.nix
+    ../common/optional/ai/mako-stt.nix        # Mako voice-stack STT (faster-whisper), wg0:8991
     # ../common/optional/ai/hy-motion.nix        # DISABLED 2026-12-23 (oat: not in use). Its venv broke when
     #   nix-gc removed the python3 it links to; re-enable only with the interpreter pinned in the module.
     ../common/optional/ai/ntfy.nix
