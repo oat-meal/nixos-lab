@@ -11,13 +11,13 @@
 # context; edit-and-run and read-sort-write tasks correct; `sudo` and `zfs
 # destroy` refused by the permission table before any process ran.
 
-{ pkgs, lib, net, ... }:
+{ pkgs, lib, net, config, ... }:
 
 let
   ollama = "http://${net.wireguard.meshIPs.server-nixos}:11434/v1";
   model = name: { inherit name; limit = { context = 131072; output = 16384; }; };
 
-  config = {
+  opencodeConfig = {
     "$schema" = "https://opencode.ai/config.json";
     provider.lab = {
       npm = "@ai-sdk/openai-compatible";
@@ -81,5 +81,14 @@ let
 in
 {
   home.packages = [ mako ];
-  xdg.configFile."opencode/opencode.json".text = builtins.toJSON config;
+  xdg.configFile."opencode/opencode.json".text = builtins.toJSON opencodeConfig;
+  # Lean voice agent for the voice loop (daemon.py MAKO_VOICE_AGENT). Its system
+  # prompt replaces OpenCode's base prompt: ctx floor 16.2K -> 7.2K, cold turn
+  # 18.9 s -> 8.4 s, warm turns unchanged (measured 2027-01-01). The remaining
+  # floor is the global instruction set, which loads for every session. Identity
+  # stays in the vault; this only points OpenCode at the agent definition.
+  # mkOutOfStoreSymlink because the target is a home path outside the store
+  # (pure eval forbids absolute path literals).
+  xdg.configFile."opencode/agents/mako-voice.md".source =
+    config.lib.file.mkOutOfStoreSymlink "/home/oat/Documents/ai-lab-vault/Mako/voice-agent.md";
 }
